@@ -1,0 +1,46 @@
+import os
+import random
+import requests
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
+
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+OMDB_API_KEY = os.getenv("OMDB_API_KEY")
+
+movies = {
+    "crime thriller": ["Drishyam", "Anjaam Pathira", "Mumbai Police", "Iratta", "Kannur Squad", "Nayattu", "Memories"],
+    "comedy": ["Premalu", "Maheshinte Prathikaram", "Thanneer Mathan Dinangal", "Kumbalangi Nights", "Nadodikattu"],
+    "love": ["Hridayam", "Premam", "Ennu Ninte Moideen", "Thaneer Mathan Dinangal"],
+    "mass": ["Aavesham", "Lucifer", "KGF", "Vikram", "Bheeshma Parvam"],
+    "horror": ["Manichitrathazhu", "Bramayugam", "Bhoothakaalam"]
+}
+
+async def suggest(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text("Try: /suggest comedy, love, mass, crime thriller, horror")
+        return
+    category = " ".join(context.args).lower().strip()
+    if category in movies:
+        film = random.choice(movies[category])
+        await update.message.reply_text(f"👉 {film}\n\nCategory: {category.upper()} 🎬")
+    else:
+        await update.message.reply_text(f"'{category}' illa. Available: {', '.join(movies.keys())}")
+
+async def movie(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text("Use: /movie rio")
+        return
+    title = " ".join(context.args)
+    url = f"http://www.omdbapi.com/?t={title}&apikey={OMDB_API_KEY}"
+    data = requests.get(url).json()
+    if data.get("Response") == "True":
+        text = f"{data['Title']} ({data['Year']})\n\nRating: {data['imdbRating']}/10\nRated: {data['Rated']}\nRuntime: {data['Runtime']}\nGenre: {data['Genre']}\n\nPlot\n{data['Plot']}"
+        await update.message.reply_text(text)
+    else:
+        await update.message.reply_text("Movie not found!")
+
+app = ApplicationBuilder().token(HTTP API:
+8843341995:AAGeqFl6nhvNBc5UPB9rzCaElAHPIeWjARY).build()
+app.add_handler(CommandHandler("suggest", suggest))
+app.add_handler(CommandHandler("movie", movie))
+app.run_polling()
